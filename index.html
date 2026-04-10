@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة القيادة التحليلية | Tableau de Bord Analytique</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --accent: #8b5cf6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body[dir="ltr"] { font-family: 'Inter', sans-serif; }
+        body[dir="rtl"] { font-family: 'Cairo', sans-serif; }
+        body { background: linear-gradient(135deg, #f0f4ff 0%, #e8ecf8 50%, #f5f3ff 100%); min-height: 100vh; }
+
+        /* Animations */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInLeft { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes fadeInRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes countUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideDown { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 500px; } }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        @keyframes rotateIn { from { opacity: 0; transform: rotate(-10deg) scale(0.9); } to { opacity: 1; transform: rotate(0) scale(1); } }
+
+        .animate-fade-up { animation: fadeInUp 0.6s ease-out forwards; }
+        .animate-fade-left { animation: fadeInLeft 0.6s ease-out forwards; }
+        .animate-fade-right { animation: fadeInRight 0.6s ease-out forwards; }
+        .animate-rotate-in { animation: rotateIn 0.5s ease-out forwards; }
+        .delay-1 { animation-delay: 0.1s; opacity: 0; }
+        .delay-2 { animation-delay: 0.2s; opacity: 0; }
+        .delay-3 { animation-delay: 0.3s; opacity: 0; }
+        .delay-4 { animation-delay: 0.4s; opacity: 0; }
+        .delay-5 { animation-delay: 0.5s; opacity: 0; }
+        .delay-6 { animation-delay: 0.6s; opacity: 0; }
+        .delay-7 { animation-delay: 0.7s; opacity: 0; }
+        .delay-8 { animation-delay: 0.8s; opacity: 0; }
+
+        /* Cards */
+        .glass-card {
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 1rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+        }
+
+        /* KPI Card */
+        .kpi-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: 1rem 1rem 0 0;
+        }
+        .kpi-card.kpi-indigo::before { background: linear-gradient(90deg, #4f46e5, #818cf8); }
+        .kpi-card.kpi-emerald::before { background: linear-gradient(90deg, #10b981, #34d399); }
+        .kpi-card.kpi-pink::before { background: linear-gradient(90deg, #ec4899, #f472b6); }
+        .kpi-card.kpi-amber::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .kpi-card.kpi-cyan::before { background: linear-gradient(90deg, #06b6d4, #22d3ee); }
+        .kpi-card.kpi-red::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+        .kpi-icon {
+            width: 56px; height: 56px;
+            border-radius: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        /* Progress bars */
+        .progress-bar {
+            height: 10px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+
+        /* Nav */
+        .nav-gradient {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+        }
+
+        /* Table */
+        .table-container { overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .data-table thead th {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: white;
+            padding: 14px 16px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .data-table thead th:hover {
+            background: linear-gradient(135deg, #4338ca, #4f46e5);
+        }
+        .data-table thead th:first-child { border-radius: 0 0.75rem 0 0; }
+        [dir="ltr"] .data-table thead th:first-child { border-radius: 0.75rem 0 0 0; }
+        .data-table thead th:last-child { border-radius: 0.75rem 0 0 0; }
+        [dir="ltr"] .data-table thead th:last-child { border-radius: 0 0.75rem 0 0; }
+        .data-table tbody tr {
+            transition: all 0.2s;
+        }
+        .data-table tbody tr:hover {
+            background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+            transform: scale(1.005);
+        }
+        .data-table tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.875rem;
+            white-space: nowrap;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        /* Tabs */
+        .tab-btn {
+            padding: 10px 24px;
+            border-radius: 999px;
+            font-weight: 600;
+            transition: all 0.3s;
+            cursor: pointer;
+            font-size: 0.875rem;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+        }
+        .tab-btn:not(.active) {
+            background: white;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+        .tab-btn:not(.active):hover {
+            background: #f8fafc;
+            color: #4f46e5;
+        }
+
+        /* Search */
+        .search-input {
+            background: rgba(255,255,255,0.9);
+            border: 2px solid #e2e8f0;
+            border-radius: 999px;
+            padding: 10px 20px 10px 44px;
+            transition: all 0.3s;
+            width: 100%;
+            max-width: 400px;
+            font-size: 0.9rem;
+        }
+        [dir="rtl"] .search-input { padding: 10px 44px 10px 20px; }
+        .search-input:focus {
+            outline: none;
+            border-color: #818cf8;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Switch */
+        .lang-switch {
+            display: flex;
+            background: rgba(255,255,255,0.15);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .lang-btn {
+            padding: 8px 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+            cursor: pointer;
+            color: rgba(255,255,255,0.7);
+        }
+        .lang-btn.active {
+            background: white;
+            color: #4f46e5;
+            border-radius: 999px;
+        }
+
+        /* Tooltip */
+        .tooltip-custom {
+            position: relative;
+        }
+        .tooltip-custom::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .tooltip-custom:hover::after { opacity: 1; }
+
+        /* Print */
+        @media print {
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .glass-card { box-shadow: none !important; border: 1px solid #e5e7eb !important; }
+            .nav-gradient { background: #4f46e5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #818cf8; }
+
+        /* Stat mini ring */
+        .stat-ring {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+        }
+        .stat-ring svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
+        }
+        @media (max-width: 480px) {
+            .kpi-grid { grid-template-columns: 1fr !important; }
+        }
+    </style>
+</head>
+<body dir="rtl" class="text-slate-800">
+
+<!-- =============== NAVBAR =============== -->
+<nav class="nav-gradient text-white shadow-2xl no-print sticky top-0 z-50">
+    <div class="max-w-[1600px] mx-auto px-6 py-4 flex justify-between items-center flex-wrap gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-2xl">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold tracking-tight" data-i18n="title">لوحة القيادة التحليلية</h1>
+                <p class="text-indigo-200 text-xs md:text-sm mt-0.5" data-i18n="subtitle">تحليل بيانات الصحة المجتمعية - موريتانيا</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+            <!-- Timestamp -->
+            <span class="text-indigo-200 text-xs hidden md:block"><i class="far fa-clock me-1"></i><span id="timestamp"></span></span>
+            <!-- Print -->
+            <button onclick="window.print()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition" title="Print">
+                <i class="fas fa-print"></i>
+            </button>
+            <!-- Export -->
+            <button onclick="exportCSV()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition" title="Export CSV">
+                <i class="fas fa-file-csv"></i>
+            </button>
+            <!-- Fullscreen -->
+            <button onclick="toggleFullscreen()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition" title="Fullscreen">
+                <i class="fas fa-expand"></i>
+            </button>
+            <!-- Lang Switch -->
+            <div class="lang-switch">
+                <button onclick="setLanguage('fr')" class="lang-btn" id="btn-fr">FR</button>
+                <button onclick="setLanguage('ar')" class="lang-btn active" id="btn-ar">عربي</button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- =============== MAIN CONTENT =============== -->
+<div class="max-w-[1600px] mx-auto px-4 md:px-6 py-8">
+
+    <!-- ===== KPIs ROW ===== -->
+    <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8 kpi-grid">
+        <!-- KPI 1 -->
+        <div class="glass-card kpi-card kpi-indigo p-5 animate-fade-up delay-1">
+            <div class="flex items-center justify-between mb-3">
+                <div class="kpi-icon bg-indigo-100 text-indigo-600"><i class="fas fa-users"></i></div>
+                <span class="badge bg-indigo-100 text-indigo-700" data-i18n="kpi_total_badge">العدد</span>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-800" id="kpi-total">0</h2>
+            <p class="text-slate-500 text-sm mt-1 font-medium" data-i18n="total_participants">إجمالي المشاركين</p>
+        </div>
+        <!-- KPI 2 -->
+        <div class="glass-card kpi-card kpi-emerald p-5 animate-fade-up delay-2">
+            <div class="flex items-center justify-between mb-3">
+                <div class="kpi-icon bg-emerald-100 text-emerald-600"><i class="fas fa-briefcase"></i></div>
+                <span class="badge bg-emerald-100 text-emerald-700" id="kpi-exp-badge">0</span>
+            </div>
+            <h2 class="text-3xl font-bold text-slate-800"><span id="kpi-exp">0</span> <span class="text-lg text-slate-400" data-i18n="years">سنة</span></h2>
+            <p class="text-slate-500 text-sm mt-1 font-medium" data-i18n="avg_exp">متوسط سنوات الخبرة</p>
+        </div>
+        <!-- KPI 3 -->
+        <div class="glass-card kpi-card kpi-pink p-5 animate-fade-up delay-3">
+            <div class="flex items-center justify-between mb-3">
+                <div class="kpi-icon bg-pink-100 text-pink-600"><i class="fas fa-map-marker-alt"></i></div>
+                <span class="badge bg-pink-100 text-pink-700" id="kpi-moughataa-count">0</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-800 mt-1" id="kpi-moughataa">-</h2>
+            <p class="text-slate-500 text-sm mt-1 font-medium" data-i18n="top_moughataa">المقاطعة الأبرز</p>
+        </div>
+        <!-- KPI 4 -->
+        <div class="glass-card kpi-card kpi-amber p-5 animate-fade-up delay-4">
+            <div class="flex items-center justify-between mb-3">
+                <div class="kpi-icon bg-amber-100 text-amber-600"><i class="fas fa-heartbeat"></i></div>
+                <span class="badge bg-amber-100 text-amber-700" id="kpi-sante-pct">0%</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-800 mt-1" id="kpi-domain">-</h2>
+            <p class="text-slate-500 text-sm mt-1 font-medium" data-i18n="top_domain">المجال الرئيسي</p>
+        </div>
+        <!-- KPI 5 -->
+        <div class="glass-card kpi-card kpi-cyan p-5 animate-fade-up delay-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="kpi-icon bg-cyan-100 text-cyan-600"><i class="fas fa-graduation-cap"></i></div>
+                <span class="badge bg-cyan-100 text-cyan-700" id="kpi-master-pct">0%</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-800 mt-1" id="kpi-top-diplome">-</h2>
+            <p class="text-slate-500 text-sm mt-1 font-medium" data-i18n="top_diplome">الدبلوم الأكثر</p>
+        </div>
+        <!-- KPI 6 -->
+        <div class="glass-card kpi-card kpi-red p-5 animate-fade-up delay-6">
+            <div class="flex items-center justify-between mb-3">
+                <div class="kpi-icon bg-red-100 text-red-600"><i class="fas fa-city"></i></div>
+                <span class="badge bg-red-100 text-red-700" id="kpi-wilaya-count">0</span>
+            </div>
+            <h2 class="text-xl font-bold text-slate-800 mt-1" id="kpi-top-wilaya">-</h2>
+            <p class="text-slate-500 text-sm mt-1 font-medium" data-i18n="top_wilaya">الولاية الأبرز</p>
+        </div>
+    </div>
+
+    <!-- ===== PROGRESS BARS SECTION ===== -->
+    <div class="glass-card p-6 mb-8 animate-fade-up delay-3">
+        <h3 class="text-lg font-bold text-slate-700 mb-5 flex items-center gap-2">
+            <i class="fas fa-chart-bar text-indigo-500"></i>
+            <span data-i18n="distribution_title">التوزيع حسب المقاطعة</span>
+        </h3>
+        <div id="progress-bars" class="space-y-4"></div>
+    </div>
+
+    <!-- ===== CHARTS GRID ===== -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
+        <!-- Chart 1: Moughataa Donut -->
+        <div class="glass-card p-6 animate-fade-up delay-2">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-chart-pie text-purple-500"></i>
+                    <span data-i18n="chart_moughataa">التوزيع حسب المقاطعة</span>
+                </h3>
+            </div>
+            <div class="h-72"><canvas id="chartMoughataa"></canvas></div>
+        </div>
+        <!-- Chart 2: Niveau -->
+        <div class="glass-card p-6 animate-fade-up delay-3">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-graduation-cap text-blue-500"></i>
+                    <span data-i18n="chart_niveau">المستوى الدراسي</span>
+                </h3>
+            </div>
+            <div class="h-72"><canvas id="chartNiveau"></canvas></div>
+        </div>
+        <!-- Chart 3: Domaine -->
+        <div class="glass-card p-6 animate-fade-up delay-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-stethoscope text-emerald-500"></i>
+                    <span data-i18n="chart_domaine">مجالات التخصص</span>
+                </h3>
+            </div>
+            <div class="h-72"><canvas id="chartDomaine"></canvas></div>
+        </div>
+        <!-- Chart 4: Exp -->
+        <div class="glass-card p-6 animate-fade-up delay-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-clock text-amber-500"></i>
+                    <span data-i18n="chart_exp">توزيع سنوات الخبرة</span>
+                </h3>
+            </div>
+            <div class="h-72"><canvas id="chartExp"></canvas></div>
+        </div>
+        <!-- Chart 5: Wilaya -->
+        <div class="glass-card p-6 animate-fade-up delay-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-globe-africa text-red-500"></i>
+                    <span data-i18n="chart_wilaya">التوزيع حسب الولاية</span>
+                </h3>
+            </div>
+            <div class="h-72"><canvas id="chartWilaya"></canvas></div>
+        </div>
+        <!-- Chart 6: Radar Compétences -->
+        <div class="glass-card p-6 animate-fade-up delay-7">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700 flex items-center gap-2">
+                    <i class="fas fa-spider text-pink-500"></i>
+                    <span data-i18n="chart_radar">ملف الكفاءات</span>
+                </h3>
+            </div>
+            <div class="h-72"><canvas id="chartRadar"></canvas></div>
+        </div>
+    </div>
+
+    <!-- ===== KEY INSIGHTS ===== -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+        <div class="glass-card p-5 animate-fade-up delay-3 border-s-4 border-indigo-500">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i class="fas fa-lightbulb"></i></div>
+                <h4 class="font-bold text-slate-700" data-i18n="insight1_title">نتيجة رئيسية</h4>
+            </div>
+            <p class="text-sm text-slate-600" id="insight1" data-i18n="insight1_text">غالبية المشاركين من قطاع الصحة</p>
+        </div>
+        <div class="glass-card p-5 animate-fade-up delay-4 border-s-4 border-emerald-500">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fas fa-chart-line"></i></div>
+                <h4 class="font-bold text-slate-700" data-i18n="insight2_title">اتجاه ملحوظ</h4>
+            </div>
+            <p class="text-sm text-slate-600" id="insight2" data-i18n="insight2_text">تنوع المستويات الدراسية من الباكلوريا إلى الدكتوراه</p>
+        </div>
+        <div class="glass-card p-5 animate-fade-up delay-5 border-s-4 border-amber-500">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center"><i class="fas fa-exclamation-triangle"></i></div>
+                <h4 class="font-bold text-slate-700" data-i18n="insight3_title">نقطة اهتمام</h4>
+            </div>
+            <p class="text-sm text-slate-600" id="insight3" data-i18n="insight3_text">تركز جغرافي في نواكشوط يستدعي توسيع التغطية</p>
+        </div>
+        <div class="glass-card p-5 animate-fade-up delay-6 border-s-4 border-pink-500">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-lg bg-pink-100 text-pink-600 flex items-center justify-center"><i class="fas fa-bullseye"></i></div>
+                <h4 class="font-bold text-slate-700" data-i18n="insight4_title">توصية</h4>
+            </div>
+            <p class="text-sm text-slate-600" id="insight4" data-i18n="insight4_text">تعزيز برامج التكوين المستمر وتوسيع النطاق الجغرافي</p>
+        </div>
+    </div>
+
+    <!-- ===== TABS + TABLE ===== -->
+    <div class="glass-card p-6 animate-fade-up delay-4">
+        <!-- Tabs & Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3 flex-wrap">
+                <button class="tab-btn active" onclick="switchTab('all', this)" data-i18n="tab_all">الكل</button>
+                <button class="tab-btn" onclick="switchTab('sante', this)" data-i18n="tab_sante">الصحة</button>
+                <button class="tab-btn" onclick="switchTab('autre', this)" data-i18n="tab_other">أخرى</button>
+                <button class="tab-btn" onclick="switchTab('exp5', this)" data-i18n="tab_exp5">خبرة +5</button>
+            </div>
+            <div class="flex items-center gap-3 flex-wrap">
+                <!-- Search -->
+                <div class="relative">
+                    <i class="fas fa-search absolute top-1/2 -translate-y-1/2 text-slate-400 start-4"></i>
+                    <input type="text" class="search-input" placeholder="" data-i18n-placeholder="search_placeholder" id="searchInput" oninput="filterTable()">
+                </div>
+                <!-- Count -->
+                <span class="badge bg-slate-100 text-slate-600 px-4 py-2 text-sm" id="resultCount">0</span>
+            </div>
+        </div>
+        <!-- Table -->
+        <div class="table-container rounded-xl border border-slate-200" style="max-height: 600px; overflow-y: auto;">
+            <table class="data-table" id="mainTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable(0)" data-i18n="tbl_num">#</th>
+                        <th onclick="sortTable(1)" data-i18n="tbl_wilaya">الولاية</th>
+                        <th onclick="sortTable(2)" data-i18n="tbl_moughataa">المقاطعة</th>
+                        <th onclick="sortTable(3)" data-i18n="tbl_nom">الاسم</th>
+                        <th onclick="sortTable(4)" data-i18n="tbl_whatsapp">الوتساب</th>
+                        <th onclick="sortTable(5)" data-i18n="tbl_niveau">المستوى الدراسي</th>
+                        <th onclick="sortTable(6)" data-i18n="tbl_diplome">آخر شهادة</th>
+                        <th onclick="sortTable(7)" data-i18n="tbl_domaine">المجال</th>
+                        <th onclick="sortTable(8)" data-i18n="tbl_exp">سنوات الخبرة <i class="fas fa-sort ms-1 text-indigo-200"></i></th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+        <!-- Pagination -->
+        <div class="flex items-center justify-between mt-4 pt-4 border-t border-slate-100">
+            <p class="text-sm text-slate-500" id="paginationInfo"></p>
+            <div class="flex gap-2" id="paginationBtns"></div>
+        </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="mt-10 text-center py-6 text-sm text-slate-400 no-print">
+        <p><i class="fas fa-shield-halved me-1"></i> <span data-i18n="footer">لوحة القيادة التحليلية - تحليل بيانات الصحة المجتمعية - موريتانيا © 2025</span></p>
+    </footer>
+</div>
+
+<!-- =============== JAVASCRIPT =============== -->
+<script>
+// ============ TRANSLATIONS ============
+const i18n = {
+    fr: {
+        title: "Tableau de Bord Analytique",
+        subtitle: "Analyse des données de santé communautaire - Mauritanie",
+        total_participants: "Total Participants",
+        avg_exp: "Expérience Moyenne",
+        years: "ans",
+        top_moughataa: "Moughataa Principale",
+        top_domain: "Domaine Principal",
+        top_diplome: "Diplôme le plus fréquent",
+        top_wilaya: "Wilaya Principale",
+        distribution_title: "Distribution par Moughataa",
+        chart_moughataa: "Répartition par Moughataa",
+        chart_niveau: "Niveau d'Études",
+        chart_domaine: "Domaines d'Expertise",
+        chart_exp: "Distribution de l'Expérience",
+        chart_wilaya: "Répartition par Wilaya",
+        chart_radar: "Profil de Compétences",
+        table_title: "Données Détaillées",
+        tbl_num: "#",
+        tbl_wilaya: "Wilaya",
+        tbl_moughataa: "Moughataa",
+        tbl_nom: "Nom",
+        tbl_whatsapp: "WhatsApp",
+        tbl_niveau: "Niveau d'études",
+        tbl_diplome: "Dernier diplôme",
+        tbl_domaine: "Domaine",
+        tbl_exp: "Exp. (ans)",
+        tab_all: "Tous",
+        tab_sante: "Santé",
+        tab_other: "Autres",
+        tab_exp5: "Exp. +5 ans",
+        search_placeholder: "Rechercher par nom, domaine...",
+        insight1_title: "Résultat Clé",
+        insight1_text: "La majorité des participants sont du secteur de la santé, confirmant l'orientation du programme",
+        insight2_title: "Tendance Notable",
+        insight2_text: "Diversité des niveaux d'études allant du Bac au Doctorat, reflétant un large spectre de compétences",
+        insight3_title: "Point d'Attention",
+        insight3_text: "Concentration géographique à Nouakchott nécessitant une extension de la couverture aux régions",
+        insight4_title: "Recommandation",
+        insight4_text: "Renforcer les programmes de formation continue et élargir la couverture géographique",
+        kpi_total_badge: "Total",
+        footer: "Tableau de Bord Analytique - Analyse Santé Communautaire - Mauritanie © 2025",
+        pagination_showing: "Affichage",
+        pagination_of: "sur",
+        pagination_entries: "entrées",
+        sort_asc: "↑",
+        sort_desc: "↓",
+        export_name: "données_participants.csv"
+    },
+    ar: {
+        title: "لوحة القيادة التحليلية",
+        subtitle: "تحليل بيانات الصحة المجتمعية - موريتانيا",
+        total_participants: "إجمالي المشاركين",
+        avg_exp: "متوسط سنوات الخبرة",
+        years: "سنة",
+        top_moughataa: "المقاطعة الأبرز",
+        top_domain: "المجال الرئيسي",
+        top_diplome: "الدبلوم الأكثر",
+        top_wilaya: "الولاية الأبرز",
+        distribution_title: "التوزيع حسب المقاطعة",
+        chart_moughataa: "التوزيع حسب المقاطعة",
+        chart_niveau: "المستوى الدراسي",
+        chart_domaine: "مجالات التخصص",
+        chart_exp: "توزيع سنوات الخبرة",
+        chart_wilaya: "التوزيع حسب الولاية",
+        chart_radar: "ملف الكفاءات",
+        table_title: "البيانات التفصيلية",
+        tbl_num: "#",
+        tbl_wilaya: "الولاية",
+        tbl_moughataa: "المقاطعة",
+        tbl_nom: "الاسم",
+        tbl_whatsapp: "الوتساب",
+        tbl_niveau: "المستوى الدراسي",
+        tbl_diplome: "آخر شهادة",
+        tbl_domaine: "المجال",
+        tbl_exp: "سنوات الخبرة",
+        tab_all: "الكل",
+        tab_sante: "الصحة",
+        tab_other: "أخرى",
+        tab_exp5: "خبرة +5",
+        search_placeholder: "بحث بالاسم، المجال...",
+        insight1_title: "نتيجة رئيسية",
+        insight1_text: "غالبية المشاركين من قطاع الصحة مما يؤكد توجه البرنامج",
+        insight2_title: "اتجاه ملحوظ",
+        insight2_text: "تنوع المستويات الدراسية من الباكلوريا إلى الدكتوراه يعكس طيفاً واسعاً من الكفاءات",
+        insight3_title: "نقطة اهتمام",
+        insight3_text: "تركز جغرافي في نواكشوط يستدعي توسيع التغطية نحو الداخل",
+        insight4_title: "توصية",
+        insight4_text: "تعزيز برامج التكوين المستمر وتوسيع النطاق الجغرافي للمقاطعات الأخرى",
+        kpi_total_badge: "العدد",
+        footer: "لوحة القيادة التحليلية - تحليل بيانات الصحة المجتمعية - موريتانيا © 2025",
+        pagination_showing: "عرض",
+        pagination_of: "من",
+        pagination_entries: "سجلات",
+        sort_asc: "↑",
+        sort_desc: "↓",
+        export_name: "بيانات_المشاركين.csv"
+    }
+};
+
+// ============ DATA ============
+const rawData = [
+    { wilaya: "نواكشوط الغربية", moughataa: "لكصر", nom: "Sidaty Elbe", whatsapp: "37414318", niveau: "Bac", diplome: "باكلوريا", domaine: "Infirmier", exp: 2 },
+    { wilaya: "نواكشوط الغربية", moughataa: "تفرغ زينة", nom: "محجوبة بنت سيدي", whatsapp: "36345187", niveau: "ختم الدروس", diplome: "باكلوريا", domaine: "الصحة", exp: 15 },
+    { wilaya: "نواكشوط الغربية", moughataa: "تفرغ زينة", nom: "يسلم بنت حبيب", whatsapp: "43536017", niveau: "ماستر", diplome: "ماستر", domaine: "البيداغوجيا", exp: 1 },
+    { wilaya: "نواكشوط الشمالية", moughataa: "توجنين", nom: "سيد ولد عال", whatsapp: "27880644", niveau: "ماستر بيئة", diplome: "ماستر", domaine: "العلوم", exp: 3 },
+    { wilaya: "نواكشوط الشمالية", moughataa: "دار النعيم", nom: "Sy Bocar", whatsapp: "46581779", niveau: "Master 2", diplome: "ماستر", domaine: "Sciences infirmières", exp: 3 },
+    { wilaya: "نواكشوط الجنوبية", moughataa: "عرفات", nom: "Djeinaba S. 46 40 50 5", whatsapp: "46405050", niveau: "Master II", diplome: "ماستر", domaine: "Santé", exp: 1 },
+    { wilaya: "نواكشوط الجنوبية", moughataa: "عرفات", nom: "سيد محمد", whatsapp: "20205430", niveau: "باكلوريا", diplome: "باكلوريا", domaine: "الصحة", exp: 1 },
+    { wilaya: "نواكشوط الجنوبية", moughataa: "عرفات", nom: "مريم حرطان موسى", whatsapp: "46472443", niveau: "فني سامي", diplome: "باكلوريا", domaine: "طب الأطفال", exp: 4 },
+    { wilaya: "نواكشوط الغربية", moughataa: "تفرغ زينة", nom: "آمنة آبه مرابط", whatsapp: "36345187", niveau: "ليسانس", diplome: "ليسانس", domaine: "الصحة", exp: 2 },
+    { wilaya: "نواكشوط الجنوبية", moughataa: "عرفات", nom: "بنت محفوظ", whatsapp: "20178383", niveau: "ليسانس", diplome: "ليسانس", domaine: "الصحة", exp: 2 },
+    { wilaya: "نواكشوط الجنوبية", moughataa: "الرياض", nom: "السالمة عبدالله لحمد", whatsapp: "27297707", niveau: "Sage femme", diplome: "أخرى", domaine: "Sage femme", exp: 3 },
+    { wilaya: "نواكشوط الغربية", moughataa: "تفرغ زينة", nom: "أحمد ولد البراء", whatsapp: "36330910", niveau: "PhD", diplome: "دكتوراه", domaine: "الصحة العمومية", exp: 7 },
+    { wilaya: "نواكشوط الغربية", moughataa: "لكصر", nom: "محمد محمود لحمر", whatsapp: "22044435", niveau: "باكلوريا", diplome: "باكلوريا", domaine: "الصحة النفسية", exp: 4 },
+    { wilaya: "نواكشوط الغربية", moughataa: "لكصر", nom: "هدى بنت الله لخضر", whatsapp: "31557550", niveau: "ختم دروس", diplome: "أخرى", domaine: "ممرضة", exp: 1 },
+    { wilaya: "نواكشوط الشمالية", moughataa: "تيارت", nom: "Ndourouh", whatsapp: "20305020", niveau: "قابلة دولة", diplome: "باكلوريا", domaine: "الصحة", exp: 3 },
+    { wilaya: "نواكشوط الشمالية", moughataa: "دار النعيم", nom: "مريم محمد سالم", whatsapp: "48782726", niveau: "قابلة دولة", diplome: "ليسانس", domaine: "الصحة", exp: 2 },
+    { wilaya: "نواكشوط الشمالية", moughataa: "دار النعيم", nom: "مريم محمد سالم", whatsapp: "48782726", niveau: "قابلة دولة", diplome: "ليسانس", domaine: "الصحة", exp: 2 },
+    { wilaya: "نواكشوط الغربية", moughataa: "تفرغ زينة", nom: "الدية بوي", whatsapp: "46474865", niveau: "قابلة دولة", diplome: "باكلوريا", domaine: "الصحة", exp: 5 },
+    { wilaya: "نواكشوط الغربية", moughataa: "لكصر", nom: "ليلى أحمد محمد المختار", whatsapp: "37293637", niveau: "شهادة تمريض", diplome: "صحة", domaine: "التمريض", exp: 3 },
+    { wilaya: "نواكشوط الشمالية", moughataa: "دار النعيم", nom: "Khaled Ab", whatsapp: "22289750", niveau: "Diplôme TS / PNEPS/MS", diplome: "ماستر", domaine: "PNEPS/Santé", exp: 6 },
+    { wilaya: "نواكشوط الجنوبية", moughataa: "عرفات", nom: "ابراهيم الخليل محمد أحمدو", whatsapp: "22099856", niveau: "علم الاجتماع", diplome: "دكتوراه", domaine: "علم الاجتماع", exp: 1 }
+];
+
+// ============ STATE ============
+let currentLang = 'ar';
+let currentTab = 'all';
+let currentPage = 1;
+let sortCol = -1;
+let sortDir = 'asc';
+const pageSize = 10;
+let charts = {};
+
+// ============ UTILITY ============
+function countBy(arr, key) {
+    return arr.reduce((acc, item) => {
+        const val = typeof key === 'function' ? key(item) : item[key];
+        acc[val] = (acc[val] || 0) + 1;
+        return acc;
+    }, {});
+}
+
+function topEntry(obj) {
+    return Object.entries(obj).reduce((a, b) => b[1] > a[1] ? b : a, ['', 0]);
+}
+
+function pct(part, total) {
+    return total === 0 ? '0' : ((part / total) * 100).toFixed(1);
+}
+
+// ============ DOMAIN CLASSIFIER ============
+function classifyDomain(d) {
+    const healthKeywords = ['صح', 'Santé', 'Infirmier', 'طب', 'ممرض', 'تمريض', 'sage', 'Sage', 'PNEPS', 'قابلة', 'Sciences inf', 'عموم', 'نفس'];
+    return healthKeywords.some(k => d.domaine.toLowerCase().includes(k.toLowerCase()) || d.domaine.includes(k)) ? 'santé' : 'autre';
+}
+
+function classifyDiplome(diplome, isAr) {
+    if (diplome.includes('باكلوريا') || diplome.toLowerCase().includes('bac') || diplome.includes('صحة')) return isAr ? 'باكلوريا' : 'Bac';
+    if (diplome.includes('ماستر') || diplome.toLowerCase().includes('master')) return isAr ? 'ماستر' : 'Master';
+    if (diplome.includes('ليسانس') || diplome.includes('ليصانص')) return isAr ? 'ليسانس' : 'Licence';
+    if (diplome.includes('دكتوراه') || diplome.toLowerCase().includes('phd')) return isAr ? 'دكتوراه' : 'Doctorat';
+    return isAr ? 'أخرى' : 'Autre';
+}
+
+function classifyExpRange(exp) {
+    if (exp <= 2) return '0-2';
+    if (exp <= 5) return '3-5';
+    if (exp <= 10) return '6-10';
+    return '10+';
+}
+
+// ============ FILTERED DATA ============
+function getFilteredData() {
+    let data = [...rawData];
+    // Tab filter
+    if (currentTab === 'sante') data = data.filter(d => classifyDomain(d) === 'santé');
+    else if (currentTab === 'autre') data = data.filter(d => classifyDomain(d) !== 'santé');
+    else if (currentTab === 'exp5') data = data.filter(d => d.exp >= 5);
+    // Search filter
+    const q = document.getElementById('searchInput')?.value?.toLowerCase() || '';
+    if (q) {
+        data = data.filter(d =>
+            d.nom.toLowerCase().includes(q) ||
+            d.domaine.toLowerCase().includes(q) ||
+            d.moughataa.toLowerCase().includes(q) ||
+            d.wilaya.toLowerCase().includes(q) ||
+            d.niveau.toLowerCase().includes(q)
+        );
+    }
+    // Sort
+    if (sortCol >= 0) {
+        const keys = ['', 'wilaya', 'moughataa', 'nom', 'whatsapp', 'niveau', 'diplome', 'domaine', 'exp'];
+        const key = keys[sortCol];
+        if (key) {
+            data.sort((a, b) => {
+                let va = key === 'exp' ? a[key] : (a[key] || '').toString();
+                let vb = key === 'exp' ? b[key] : (b[key] || '').toString();
+                if (key === 'exp') return sortDir === 'asc' ? va - vb : vb - va;
+                return sortDir === 'asc' ? va.localeCompare(vb, 'ar') : vb.localeCompare(va, 'ar');
+            });
+        }
+    }
+    return data;
+}
+
+// ============ RENDER KPIs ============
+function updateKPIs() {
+    const data = rawData;
+    const total = data.length;
+
+    // Animated count
+    animateValue('kpi-total', 0, total, 800);
+
+    const avgExp = (data.reduce((s, d) => s + d.exp, 0) / total).toFixed(1);
+    document.getElementById('kpi-exp').innerText = avgExp;
+    document.getElementById('kpi-exp-badge').innerText = (avgExp > 3 ? '✓' : '⚠');
+
+    // Top Moughataa
+    const mCounts = countBy(data, 'moughataa');
+    const [topM, topMC] = topEntry(mCounts);
+    document.getElementById('kpi-moughataa').innerText = topM;
+    document.getElementById('kpi-moughataa-count').innerText = Object.keys(mCounts).length + (currentLang === 'ar' ? ' مقاطعة' : ' mough.');
+
+    // Santé %
+    const santeCount = data.filter(d => classifyDomain(d) === 'santé').length;
+    const santePct = pct(santeCount, total);
+    document.getElementById('kpi-domain').innerText = currentLang === 'ar' ? 'قطاع الصحة' : 'Santé';
+    document.getElementById('kpi-sante-pct').innerText = santePct + '%';
+
+    // Top diplome
+    const dCounts = countBy(data, d => classifyDiplome(d.diplome, currentLang === 'ar'));
+    const [topD, topDC] = topEntry(dCounts);
+    document.getElementById('kpi-top-diplome').innerText = topD;
+    document.getElementById('kpi-master-pct').innerText = pct(topDC, total) + '%';
+
+    // Top wilaya
+    const wCounts = countBy(data, 'wilaya');
+    const [topW, topWC] = topEntry(wCounts);
+    document.getElementById('kpi-top-wilaya').innerText = topW;
+    document.getElementById('kpi-wilaya-count').innerText = Object.keys(wCounts).length + (currentLang === 'ar' ? ' ولاية' : ' wilaya');
+}
+
+function animateValue(id, start, end, duration) {
+    const el = document.getElementById(id);
+    const range = end - start;
+    const stepTime = Math.abs(Math.floor(duration / range));
+    let current = start;
+    const timer = setInterval(() => {
+        current++;
+        el.innerText = current;
+        if (current >= end) clearInterval(timer);
+    }, stepTime);
+}
+
+// ============ PROGRESS BARS ============
+function renderProgressBars() {
+    const container = document.getElementById('progress-bars');
+    const mCounts = countBy(rawData, 'moughataa');
+    const total = rawData.length;
+    const sorted = Object.entries(mCounts).sort((a, b) => b[1] - a[1]);
+    const colors = ['bg-indigo-500', 'bg-purple-500', 'bg-pink-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-cyan-500', 'bg-red-500'];
+
+    container.innerHTML = sorted.map(([name, count], i) => {
+        const percentage = pct(count, total);
+        return `
+        <div class="flex items-center gap-4">
+            <div class="w-32 md:w-40 text-sm font-semibold text-slate-700 truncate">${name}</div>
+            <div class="flex-1 progress-bar">
+                <div class="progress-fill ${colors[i % colors.length]}" style="width: 0%" data-width="${percentage}%"></div>
+            </div>
+            <div class="w-20 text-end">
+                <span class="text-sm font-bold text-slate-700">${count}</span>
+                <span class="text-xs text-slate-400 ms-1">(${percentage}%)</span>
+            </div>
+        </div>`;
+    }).join('');
+
+    // Animate bars
+    setTimeout(() => {
+        container.querySelectorAll('.progress-fill').forEach(bar => {
+            bar.style.width = bar.dataset.width;
+        });
+    }, 300);
+}
+
+// ============ CHARTS ============
+const palette = {
+    main: ['#4f46e5', '#7c3aed', '#ec4899', '#f43f5e', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#8b5cf6', '#14b8a6'],
+    pastel: ['rgba(79,70,229,0.7)', 'rgba(124,58,237,0.7)', 'rgba(236,72,153,0.7)', 'rgba(244,63,94,0.7)', 'rgba(249,115,22,0.7)', 'rgba(234,179,8,0.7)', 'rgba(34,197,94,0.7)', 'rgba(6,182,212,0.7)'],
+    bg: ['rgba(79,70,229,0.15)', 'rgba(124,58,237,0.15)', 'rgba(236,72,153,0.15)', 'rgba(244,63,94,0.15)', 'rgba(249,115,22,0.15)', 'rgba(234,179,8,0.15)', 'rgba(34,197,94,0.15)', 'rgba(6,182,212,0.15)']
+};
+
+function renderCharts() {
+    const isAr = currentLang === 'ar';
+    Chart.defaults.font.family = isAr ? "'Cairo', sans-serif" : "'Inter', sans-serif";
+    Chart.defaults.color = '#475569';
+
+    // Destroy existing
+    Object.values(charts).forEach(c => c.destroy());
+    charts = {};
+
+    const data = rawData;
+
+    // 1. Moughataa Doughnut
+    const mCounts = countBy(data, 'moughataa');
+    charts.moughataa = new Chart(document.getElementById('chartMoughataa'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(mCounts),
+            datasets: [{
+                data: Object.values(mCounts),
+                backgroundColor: palette.main,
+                borderWidth: 3,
+                borderColor: '#fff',
+                hoverBorderWidth: 0,
+                hoverOffset: 12
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '55%',
+            plugins: {
+                legend: { position: isAr ? 'left' : 'right', labels: { padding: 12, usePointStyle: true, pointStyleWidth: 12 } },
+                tooltip: {
+                    backgroundColor: '#1e293b', titleColor: '#fff', bodyColor: '#cbd5e1', cornerRadius: 12, padding: 14,
+                    callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} (${pct(ctx.raw, data.length)}%)` }
+                }
+            }
+        }
+    });
+
+    // 2. Niveau Bar
+    const nCounts = countBy(data, d => classifyDiplome(d.diplome, isAr));
+    charts.niveau = new Chart(document.getElementById('chartNiveau'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(nCounts),
+            datasets: [{
+                label: isAr ? 'العدد' : 'Effectif',
+                data: Object.values(nCounts),
+                backgroundColor: palette.pastel,
+                borderColor: palette.main,
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { grid: { display: false } }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: { backgroundColor: '#1e293b', cornerRadius: 12, padding: 14 }
+            }
+        }
+    });
+
+    // 3. Domaine Polar Area
+    const domSante = data.filter(d => classifyDomain(d) === 'santé').length;
+    const domAutre = data.length - domSante;
+    const domLabels = isAr ? ['قطاع الصحة', 'مجالات أخرى'] : ['Santé', 'Autres'];
+    charts.domaine = new Chart(document.getElementById('chartDomaine'), {
+        type: 'polarArea',
+        data: {
+            labels: domLabels,
+            datasets: [{
+                data: [domSante, domAutre],
+                backgroundColor: ['rgba(16,185,129,0.6)', 'rgba(239,68,68,0.5)'],
+                borderColor: ['#10b981', '#ef4444'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { position: isAr ? 'left' : 'right', labels: { usePointStyle: true, padding: 16 } },
+                tooltip: {
+                    backgroundColor: '#1e293b', cornerRadius: 12, padding: 14,
+                    callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} (${pct(ctx.raw, data.length)}%)` }
+                }
+            }
+        }
+    });
+
+    // 4. Experience Distribution
+    const expRanges = { '0-2': 0, '3-5': 0, '6-10': 0, '10+': 0 };
+    data.forEach(d => { expRanges[classifyExpRange(d.exp)]++; });
+    const expLabels = Object.keys(expRanges).map(k => (isAr ? k + ' سنة' : k + ' yrs'));
+    charts.exp = new Chart(document.getElementById('chartExp'), {
+        type: 'bar',
+        data: {
+            labels: expLabels,
+            datasets: [{
+                label: isAr ? 'العدد' : 'Count',
+                data: Object.values(expRanges),
+                backgroundColor: ['rgba(6,182,212,0.6)', 'rgba(79,70,229,0.6)', 'rgba(234,179,8,0.6)', 'rgba(239,68,68,0.6)'],
+                borderColor: ['#06b6d4', '#4f46e5', '#eab308', '#ef4444'],
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            indexAxis: 'y',
+            scales: {
+                x: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                y: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e293b', cornerRadius: 12 } }
+        }
+    });
+
+    // 5. Wilaya Pie
+    const wCounts = countBy(data, 'wilaya');
+    charts.wilaya = new Chart(document.getElementById('chartWilaya'), {
+        type: 'pie',
+        data: {
+            labels: Object.keys(wCounts),
+            datasets: [{
+                data: Object.values(wCounts),
+                backgroundColor: ['#4f46e5', '#ec4899', '#f97316'],
+                borderWidth: 3,
+                borderColor: '#fff',
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+                legend: { position: isAr ? 'left' : 'right', labels: { usePointStyle: true, padding: 14 } },
+                tooltip: {
+                    backgroundColor: '#1e293b', cornerRadius: 12, padding: 14,
+                    callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} (${pct(ctx.raw, data.length)}%)` }
+                }
+            }
+        }
+    });
+
+    // 6. Radar
+    const radarLabels = isAr
+        ? ['الباكلوريا', 'ماستر', 'ليسانس', 'دكتوراه', 'خبرة +5', 'قطاع الصحة']
+        : ['Bac', 'Master', 'Licence', 'Doctorat', 'Exp. +5', 'Santé'];
+    const bacCount = data.filter(d => classifyDiplome(d.diplome, true) === 'باكلوريا').length;
+    const masCount = data.filter(d => classifyDiplome(d.diplome, true) === 'ماستر').length;
+    const licCount = data.filter(d => classifyDiplome(d.diplome, true) === 'ليسانس').length;
+    const docCount = data.filter(d => classifyDiplome(d.diplome, true) === 'دكتوراه').length;
+    const exp5Count = data.filter(d => d.exp >= 5).length;
+
+    charts.radar = new Chart(document.getElementById('chartRadar'), {
+        type: 'radar',
+        data: {
+            labels: radarLabels,
+            datasets: [{
+                label: isAr ? 'الملف الشامل' : 'Profil Global',
+                data: [bacCount, masCount, licCount, docCount, exp5Count, domSante],
+                backgroundColor: 'rgba(79,70,229,0.15)',
+                borderColor: '#4f46e5',
+                borderWidth: 2,
+                pointBackgroundColor: '#4f46e5',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { r: { beginAtZero: true, ticks: { stepSize: 2 }, pointLabels: { font: { size: 12, weight: '600' } } } },
+            plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } }
+        }
+    });
+}
+
+// ============ TABLE ============
+function renderTable() {
+    const data = getFilteredData();
+    const totalFiltered = data.length;
+    const totalPages = Math.ceil(totalFiltered / pageSize);
+    if (currentPage > totalPages) currentPage = totalPages || 1;
+    const start = (currentPage - 1) * pageSize;
+    const pageData = data.slice(start, start + pageSize);
+
+    const tbody = document.getElementById('tableBody');
+    const badgeColors = {
+        'باكلوريا': 'bg-blue-100 text-blue-800',
+        'ماستر': 'bg-purple-100 text-purple-800',
+        'ليسانس': 'bg-emerald-100 text-emerald-800',
+        'دكتوراه': 'bg-red-100 text-red-800',
+        'أخرى': 'bg-slate-100 text-slate-700',
+        'صحة': 'bg-teal-100 text-teal-800'
+    };
+
+    tbody.innerHTML = pageData.map((d, i) => {
+        const bc = badgeColors[d.diplome] || 'bg-slate-100 text-slate-700';
+        const isSante = classifyDomain(d) === 'santé';
+        const domBadge = isSante ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+        const expColor = d.exp >= 5 ? 'text-emerald-600' : d.exp >= 3 ? 'text-indigo-600' : 'text-slate-600';
+        return `
+        <tr>
+            <td class="text-center font-bold text-slate-400">${start + i + 1}</td>
+            <td><span class="badge bg-slate-100 text-slate-700">${d.wilaya}</span></td>
+            <td class="font-semibold text-indigo-700">${d.moughataa}</td>
+            <td class="font-medium">${d.nom}</td>
+            <td class="font-mono text-xs tracking-wide text-slate-500"><i class="fab fa-whatsapp text-green-500 me-1"></i>${d.whatsapp}</td>
+            <td class="text-sm">${d.niveau}</td>
+            <td><span class="badge ${bc}">${d.diplome}</span></td>
+            <td><span class="badge ${domBadge}">${d.domaine}</span></td>
+            <td class="text-center font-bold ${expColor}">
+                <span class="inline-flex items-center gap-1">${d.exp} <span class="text-xs text-slate-400">${currentLang === 'ar' ? 'س' : 'a'}</span></span>
+            </td>
+        </tr>`;
+    }).join('');
+
+    // Result count
+    document.getElementById('resultCount').innerText = totalFiltered + (currentLang === 'ar' ? ' نتيجة' : ' résultats');
+
+    // Pagination info
+    const L = i18n[currentLang];
+    document.getElementById('paginationInfo').innerText =
+        `${L.pagination_showing || 'عرض'} ${start + 1}-${Math.min(start + pageSize, totalFiltered)} ${L.pagination_of || 'من'} ${totalFiltered} ${L.pagination_entries || 'سجلات'}`;
+
+    // Pagination buttons
+    const btnContainer = document.getElementById('paginationBtns');
+    let btns = '';
+    for (let p = 1; p <= totalPages; p++) {
+        btns += `<button onclick="goPage(${p})" class="w-9 h-9 rounded-lg text-sm font-bold transition ${p === currentPage ? 'bg-indigo-600 text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-indigo-50'}">${p}</button>`;
+    }
+    btnContainer.innerHTML = btns;
+}
+
+function goPage(p) { currentPage = p; renderTable(); }
+
+function sortTable(col) {
+    if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    else { sortCol = col; sortDir = 'asc'; }
+    currentPage = 1;
+    renderTable();
+}
+
+function switchTab(tab, btn) {
+    currentTab = tab;
+    currentPage = 1;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTable();
+}
+
+function filterTable() {
+    currentPage = 1;
+    renderTable();
+}
+
+// ============ LANGUAGE ============
+function setLanguage(lang) {
+    currentLang = lang;
+    document.documentElement.lang = lang;
+    document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+    // Active button
+    document.getElementById('btn-fr').classList.toggle('active', lang === 'fr');
+    document.getElementById('btn-ar').classList.toggle('active', lang === 'ar');
+
+    // Translate all
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.innerText = i18n[lang][key];
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (i18n[lang][key]) el.placeholder = i18n[lang][key];
+    });
+
+    updateKPIs();
+    renderCharts();
+    renderProgressBars();
+    renderTable();
+}
+
+// ============ EXPORT CSV ============
+function exportCSV() {
+    const headers = ['الولاية', 'المقاطعة', 'الاسم', 'الوتساب', 'المستوى', 'الدبلوم', 'المجال', 'الخبرة'];
+    const rows = rawData.map(d => [d.wilaya, d.moughataa, d.nom, d.whatsapp, d.niveau, d.diplome, d.domaine, d.exp]);
+    const bom = '\uFEFF';
+    const csv = bom + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = i18n[currentLang].export_name || 'data.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ============ FULLSCREEN ============
+function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+}
+
+// ============ INIT ============
+window.addEventListener('DOMContentLoaded', () => {
+    // Timestamp
+    const now = new Date();
+    document.getElementById('timestamp').innerText = now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+    setLanguage('ar');
+});
+</script>
+</body>
+</html>
